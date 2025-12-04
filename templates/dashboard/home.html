@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - SmartSpend{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-semibold mb-4">Overview</h1>
+
+<div class="grid md:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white dark:bg-slate-800 rounded-lg shadow-sm p-4">
+    <p class="text-xs text-slate-500 mb-1">This month income</p>
+    <p class="text-2xl font-semibold text-emerald-500">PKR {{ total_income|default:"0.00" }}</p>
+  </div>
+  <div class="bg-white dark:bg-slate-800 rounded-lg shadow-sm p-4">
+    <p class="text-xs text-slate-500 mb-1">This month expenses</p>
+    <p class="text-2xl font-semibold text-red-500">PKR {{ total_expenses|default:"0.00" }}</p>
+  </div>
+  <div class="bg-white dark:bg-slate-800 rounded-lg shadow-sm p-4">
+    <p class="text-xs text-slate-500 mb-1">Net savings</p>
+    <p class="text-2xl font-semibold {% if net_savings >= 0 %}text-emerald-500{% else %}text-red-500{% endif %}">
+      PKR {{ net_savings|default:"0.00" }}
+    </p>
+  </div>
+</div>
+
+{% if budget_info.has_budget %}
+  <div class="mb-6 bg-white dark:bg-slate-800 rounded-lg shadow-sm p-4">
+    <div class="flex justify-between text-xs mb-2">
+      <span>Monthly budget usage</span>
+      <span>{{ budget_info.percent }}%</span>
+    </div>
+    <div class="w-full bg-slate-200 dark:bg-slate-700 rounded h-2 overflow-hidden">
+      <div class="h-2 bg-primary" style="width: {{ budget_info.percent }}%;"></div>
+    </div>
+  </div>
+{% endif %}
+
+<div class="grid md:grid-cols-2 gap-6">
+  <div class="bg-white dark:bg-slate-800 rounded-lg shadow-sm p-4">
+    <h2 class="text-sm font-semibold mb-3">Category wise expenses (this month)</h2>
+    <canvas id="categoryChart" height="200"></canvas>
+  </div>
+  <div class="bg-white dark:bg-slate-800 rounded-lg shadow-sm p-4">
+    <h2 class="text-sm font-semibold mb-3">6 month trend</h2>
+    <canvas id="trendChart" height="200"></canvas>
+  </div>
+</div>
+
+<script>
+  const categoryData = {{ category_data|safe }};
+  const catLabels = categoryData.map(c => c.category__name || 'Uncategorized');
+  const catValues = categoryData.map(c => c.total);
+
+  const trendLabels = {{ trend_labels|safe }};
+  const trendIncome = {{ trend_income|safe }};
+  const trendExpenses = {{ trend_expenses|safe }};
+
+  if (document.getElementById('categoryChart')) {
+    new Chart(document.getElementById('categoryChart'), {
+      type: 'pie',
+      data: {
+        labels: catLabels,
+        datasets: [{
+          data: catValues,
+          backgroundColor: ['#22c55e', '#3b82f6', '#f97316', '#ef4444', '#a855f7', '#eab308']
+        }]
+      }
+    });
+  }
+
+  if (document.getElementById('trendChart')) {
+    new Chart(document.getElementById('trendChart'), {
+      type: 'line',
+      data: {
+        labels: trendLabels,
+        datasets: [
+          {
+            label: 'Income',
+            data: trendIncome,
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34, 197, 94, 0.2)',
+            tension: 0.3
+          },
+          {
+            label: 'Expenses',
+            data: trendExpenses,
+            borderColor: '#ef4444',
+            backgroundColor: 'rgba(239, 68, 68, 0.2)',
+            tension: 0.3
+          }
+        ]
+      },
+      options: {
+        scales: {
+          y: { beginAtZero: true }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}
+
+

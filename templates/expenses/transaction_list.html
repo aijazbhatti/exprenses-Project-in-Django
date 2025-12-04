@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load widget_tweaks %}
+
+{% block title %}Transactions - SmartSpend{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-4">
+  <h1 class="text-2xl font-semibold">Transactions</h1>
+  <div class="space-x-2">
+    <a href="{% url 'expenses:expense_add' %}" class="bg-red-500 text-white px-3 py-1 rounded text-sm">Add expense</a>
+    <a href="{% url 'expenses:income_add' %}" class="bg-emerald-500 text-white px-3 py-1 rounded text-sm">Add income</a>
+  </div>
+</div>
+
+<form method="get" class="grid md:grid-cols-5 gap-2 mb-4 text-xs items-end">
+  <div>
+    <label class="block mb-1">Type</label>
+    <select name="type" class="w-full border rounded px-2 py-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600">
+      <option value="">All</option>
+      <option value="expense" {% if request.GET.type == "expense" %}selected{% endif %}>Expenses</option>
+      <option value="income" {% if request.GET.type == "income" %}selected{% endif %}>Income</option>
+    </select>
+  </div>
+  <div>
+    <label class="block mb-1">Start date</label>
+    <input type="date" name="start_date" value="{{ request.GET.start_date }}" class="w-full border rounded px-2 py-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600">
+  </div>
+  <div>
+    <label class="block mb-1">End date</label>
+    <input type="date" name="end_date" value="{{ request.GET.end_date }}" class="w-full border rounded px-2 py-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600">
+  </div>
+  <div>
+    <label class="block mb-1">Category</label>
+    <select name="category" class="w-full border rounded px-2 py-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600">
+      <option value="">All</option>
+      {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="block mb-1">Search</label>
+    <input type="text" name="search" value="{{ request.GET.search }}" placeholder="Description..." class="w-full border rounded px-2 py-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600">
+  </div>
+  <div class="md:col-span-5 flex justify-end mt-2">
+    <button class="px-3 py-1 bg-primary text-white rounded text-xs mr-2">Filter</button>
+    <a href="{% url 'expenses:list' %}" class="px-3 py-1 border border-slate-300 dark:border-slate-600 rounded text-xs">Reset</a>
+  </div>
+</form>
+
+<div class="bg-white dark:bg-slate-800 rounded-lg shadow-sm overflow-x-auto text-sm">
+  <table class="min-w-full">
+    <thead class="bg-slate-100 dark:bg-slate-700 text-xs uppercase text-slate-500 dark:text-slate-300">
+      <tr>
+        <th class="px-3 py-2 text-left">Date</th>
+        <th class="px-3 py-2 text-left">Type</th>
+        <th class="px-3 py-2 text-left">Category</th>
+        <th class="px-3 py-2 text-left">Description</th>
+        <th class="px-3 py-2 text-right">Amount</th>
+        <th class="px-3 py-2 text-right">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for tx in transactions %}
+        <tr class="border-t border-slate-100 dark:border-slate-700">
+          <td class="px-3 py-2 whitespace-nowrap">{{ tx.date }}</td>
+          <td class="px-3 py-2">
+            {% if tx.is_income %}
+              <span class="text-emerald-500 text-xs font-semibold">INCOME</span>
+            {% else %}
+              <span class="text-red-500 text-xs font-semibold">EXPENSE</span>
+            {% endif %}
+          </td>
+          <td class="px-3 py-2">{{ tx.category }}</td>
+          <td class="px-3 py-2">{{ tx.description }}</td>
+          <td class="px-3 py-2 text-right {% if tx.is_income %}text-emerald-500{% else %}text-red-500{% endif %}">
+            PKR {{ tx.amount }}
+          </td>
+          <td class="px-3 py-2 text-right space-x-1">
+            {% if tx.is_income %}
+              <a href="{% url 'expenses:income_edit' tx.pk %}" class="text-xs text-primary">Edit</a>
+            {% else %}
+              <a href="{% url 'expenses:expense_edit' tx.pk %}" class="text-xs text-primary">Edit</a>
+            {% endif %}
+            <a href="{% url 'expenses:transaction_delete' tx.pk %}" class="text-xs text-red-500">Delete</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="6" class="px-3 py-4 text-center text-slate-500 text-sm">
+            No transactions found. Start by adding an expense or income.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+  <div class="mt-4 flex justify-between text-xs text-slate-500">
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <div class="space-x-2">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="underline">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="underline">Next</a>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+
